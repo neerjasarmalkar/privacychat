@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Private Chat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            flex-direction: row;
+            height: 600px;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 260px;
+            border-right: 1px solid #f0f0f0;
+            background: #fafafa;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 20px 18px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .sidebar-header h3 {
+            font-size: 18px;
+            margin-bottom: 6px;
+            color: #444;
+        }
+
+        .sidebar-subtitle {
+            font-size: 12px;
+            color: #777;
+        }
+
+        .contacts {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .contacts::after {
+            content: '';
+            display: block;
+            height: 20px;
+        }
+
+        .contact {
+            padding: 14px 18px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .contact:hover {
+            background: #f0f4ff;
+        }
+
+        .contact.active {
+            background: #e6efff;
+        }
+
+        .contact-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .contact-subtext {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .contact-status {
+            font-size: 11px;
+            color: #888;
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h2 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 13px;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .current-chat {
+            font-size: 14px;
+            opacity: 0.85;
+            font-weight: 300;
+        }
+
+        .header h2 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 13px;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .receiver-input {
+            padding: 16px 22px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .receiver-input input {
+            width: 100%;
+            max-width: 150px;
+        }
+
+        .receiver-input button {
+            padding: 10px 16px;
+            font-size: 13px;
+            border-radius: 18px;
+        }
+
+        .file-input {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .file-input input[type="file"] {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 8px;
+            font-size: 12px;
+            background: #fff;
+        }
+
+        .file-input button {
+            padding: 10px 16px;
+            font-size: 13px;
+            border-radius: 18px;
+        }
+
+        #receiver {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        #receiver:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        #chat {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f9f9f9;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        #chat::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #chat::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        #chat::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 3px;
+        }
+
+        .message {
+            padding: 12px 16px;
+            border-radius: 12px;
+            max-width: 85%;
+            word-wrap: break-word;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .message img {
+            max-width: 200px;
+            border-radius: 12px;
+            display: block;
+            margin-top: 10px;
+        }
+
+        .message-sent {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-received {
+            background: #e8e8e8;
+            color: #333;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-error {
+            background: #ffe8e8;
+            color: #d32f2f;
+            align-self: center;
+            font-size: 12px;
+            font-style: italic;
+        }
+
+        .message-timestamp {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 4px;
+        }
+
+        .input-area {
+            padding: 18px 22px;
+            border-top: 2px solid #f0f0f0;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        #message {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        #message:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+                height: 100vh;
+                max-width: 100%;
+                border-radius: 0;
+            }
+
+            .sidebar {
+                width: 100%;
+                border-right: none;
+            }
+
+            .chat-area {
+                width: 100%;
+            }
+
+            .header {
+                border-radius: 0;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+
+            .message {
+                max-width: 90%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3>Chats</h3>
+                <div class="sidebar-subtitle">Tap a contact to open</div>
+            </div>
+            <div id="contacts" class="contacts"></div>
+        </div>
+
+        <div class="chat-area">
+            <div class="header">
+                <div>
+                    <h2>💬 Chat</h2>
+                    <p>Logged in as: <strong>{{username}}</strong> <span id="userId"></span></p>
+                </div>
+                <div class="current-chat" id="currentChatLabel">Select a chat</div>
+            </div>
+
+            <div class="receiver-input">
+                <input id="receiver" placeholder="👤 Start chat with username" />
+                <button onclick="startChat()" class="small">Start</button>
+            </div>
+
+            <div class="file-input">
+                <input type="file" id="fileInput" accept="image/*" />
+                <button onclick="handleFileUpload()" class="small">Send Image</button>
+            </div>
+
+            <div id="chat" class="chat"></div>
+
+            <div class="input-area">
+                <input id="message" placeholder="✉️ Type your message..." disabled />
+                <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.min.js"></script>
+    <script>
+        const socket = io();
+        let myId = null;
+        let myUsername = "{{username}}";
+
+        const chats = {};
+        const unreadCounts = {};
+        let currentChat = null;
+
+        socket.on('user_id', (data) => {
+            myId = data.id;
+            document.getElementById('userId').textContent = `(ID: ${data.id})`;
+        });
+
+        function startChat() {
+            const to = document.getElementById('receiver').value.trim();
+            if (!to) return;
+            selectChat(to);
+            document.getElementById('receiver').value = '';
+        }
+
+        function selectChat(username) {
+            currentChat = username;
+            document.getElementById('currentChatLabel').textContent = `Chat with ${username}`;
+            document.getElementById('message').disabled = false;
+            document.getElementById('sendBtn').disabled = false;
+            
+            unreadCounts[username] = 0;
+            updateContactDisplay(username);
+
+            renderMessages();
+            updateSelectedContact();
+        }
+
+        const userStatus = {};
+
+        function addContact(username) {
+            if (chats[username] || username === myUsername) return;
+
+            chats[username] = [];
+            unreadCounts[username] = 0;
+
+            const contact = document.createElement('div');
+            contact.className = 'contact';
+            contact.id = `contact-${username}`;
+            contact.innerHTML = `
+            <div class="contact-name" id="name-${username}">${username}</div>
+            <div class="contact-subtext" id="sub-${username}">Tap to chat</div>
+            <div class="contact-status" id="status-${username}">Offline</div>
+        `;
+
+            contact.addEventListener('click', () => selectChat(username));
+            document.getElementById('contacts').appendChild(contact);
+
+            if (userStatus[username]) {
+                updateContactStatus(username, userStatus[username].online, userStatus[username].lastSeen);
+            } else {
+                updateContactStatus(username, false, null);
+            }
+        }
+
+        function updateContactDisplay(username) {
+            const count = unreadCounts[username] || 0;
+            const nameEl = document.getElementById(`name-${username}`);
+            const subEl = document.getElementById(`sub-${username}`);
+            
+            if (nameEl && subEl) {
+                if (count > 0) {
+                    nameEl.innerHTML = `<span style="background: #e74c3c; color: white; border-radius: 50%; padding: 2px 6px; font-size: 11px; margin-right: 6px;">${count}</span>${username}`;
+                    subEl.textContent = 'New message';
+                    subEl.style.color = '#667eea';
+                    subEl.style.fontWeight = 'bold';
+                } else {
+                    nameEl.textContent = username;
+                    subEl.textContent = 'Tap to chat';
+                    subEl.style.color = '#666';
+                    subEl.style.fontWeight = 'normal';
+                }
+            }
+        }
+
+        function updateContactStatus(username, online, lastSeen) {
+            userStatus[username] = { online, lastSeen };
+            const statusEl = document.getElementById(`status-${username}`);
+            if (!statusEl) return;
+
+            if (online) {
+                statusEl.textContent = 'Online';
+                statusEl.style.color = '#2d8a2d';
+            } else {
+                const last = lastSeen ? new Date(lastSeen * 1000).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : 'N/A';
+                statusEl.textContent = `Last seen ${last}`;
+                statusEl.style.color = '#888';
+            }
+        }
+
+        function updateSelectedContact() {
+            document.querySelectorAll('.contact').forEach((el) => {
+                el.classList.toggle('active', el.id === `contact-${currentChat}`);
+            });
+        }
+
+        function renderMessages() {
+            const chatDiv = document.getElementById('chat');
+            chatDiv.innerHTML = '';
+            if (!currentChat) return;
+
+            const messages = chats[currentChat] || [];
+            messages.forEach((m) => appendMessage(m, m.type === 'sent' ? 'sent' : 'received'));
+        }
+
+        function handleFileUpload() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files?.[0];
+            if (!file) return;
+            if (!currentChat) return;
+
+            sendFile(file);
+            fileInput.value = null;
+        }
+
+        function sendMessage() {
+            const msg = document.getElementById('message').value;
+            if (!currentChat || !msg.trim()) return;
+
+            socket.emit('private_message', {
+                to: currentChat,
+                message: msg
+            });
+
+            storeMessage(currentChat, {
+                sender: myUsername,
+                sender_id: myId,
+                message: msg,
+                type: 'sent',
+                time: new Date().toISOString(),
+            });
+
+            document.getElementById('message').value = '';
+            renderMessages();
+        }
+
+        function sendFile(file) {
+            if (!currentChat || !file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const data = e.target.result;
+                socket.emit('file_upload', {
+                    to: currentChat,
+                    filename: file.name,
+                    data: data
+                });
+
+                storeMessage(currentChat, {
+                    sender: myUsername,
+                    sender_id: myId,
+                    message: file.name,
+                    type: 'image',
+                    data: data,
+                    time: new Date().toISOString(),
+                });
+
+                renderMessages();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        socket.on('receive_message', (data) => {
+            const sender = data.sender;
+            addContact(sender);
+            storeMessage(sender, {
+                sender: sender,
+                sender_id: data.sender_id,
+                message: data.message,
+                type: data.type || 'received',
+                time: data.time || new Date().toISOString(),
+            });
+
+            if (currentChat === sender) {
+                renderMessages();
+            } else {
+                unreadCounts[sender] = (unreadCounts[sender] || 0) + 1;
+                updateContactDisplay(sender);
+            }
+        });
+
+        socket.on('receive_file', (data) => {
+            const sender = data.sender;
+            addContact(sender);
+            storeMessage(sender, {
+                sender: sender,
+                sender_id: data.sender_id,
+                message: data.filename,
+                type: 'image',
+                data: data.data,
+                time: data.time || new Date().toISOString(),
+            });
+
+            if (currentChat === sender) {
+                renderMessages();
+            } else {
+                unreadCounts[sender] = (unreadCounts[sender] || 0) + 1;
+                updateContactDisplay(sender);
+            }
+        });
+
+        socket.on('chat_history', (history) => {
+            Object.keys(chats).forEach(key => chats[key] = []);
+            
+            history.forEach(data => {
+                const otherUser = data.sender === myUsername ? data.receiver : data.sender;
+                
+                let msgObj = {
+                    sender: data.sender,
+                    sender_id: data.sender_id,
+                    message: data.type === 'file' ? data.filename : data.message,
+                    type: data.sender === myUsername ? 'sent' : (data.type === 'file' ? 'image' : 'received'),
+                    data: data.data,
+                    time: data.time || new Date().toISOString(),
+                };
+                
+                storeMessage(otherUser, msgObj);
+            });
+            if (currentChat) {
+                renderMessages();
+            }
+        });
+
+        socket.on('user_status', (data) => {
+            updateContactStatus(data.username, data.online, data.last_seen);
+        });
+
+        function storeMessage(username, message) {
+            if (!chats[username]) addContact(username);
+            chats[username].push(message);
+        }
+
+        function appendMessage(msgObj, type = 'sent') {
+            const chatDiv = document.getElementById('chat');
+            const div = document.createElement('div');
+            div.className = 'message message-' + type;
+
+            const time = new Date(msgObj.time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            messageContent.innerHTML = `${msgObj.sender} (ID: ${msgObj.sender_id})`;
+
+            if (msgObj.type === 'image' && msgObj.data) {
+                const img = document.createElement('img');
+                img.src = msgObj.data;
+                img.alt = msgObj.message;
+                img.title = msgObj.message;
+                messageContent.appendChild(img);
+            } else {
+                const text = document.createElement('div');
+                text.textContent = msgObj.message;
+                messageContent.appendChild(text);
+            }
+
+            const timestamp = document.createElement('div');
+            timestamp.className = 'message-timestamp';
+            timestamp.textContent = time;
+
+            div.appendChild(messageContent);
+            div.appendChild(timestamp);
+
+            chatDiv.appendChild(div);
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+
+        // Allow sending with Enter key
+        document.getElementById('message').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+    </script>
+
+</body>
+
+</html>
