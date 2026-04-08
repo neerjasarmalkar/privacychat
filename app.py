@@ -5,7 +5,10 @@ from flask_socketio import SocketIO, emit
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'secret!'
-socketio = SocketIO(app, async_mode='threading')
+
+# For Vercel, we need to ensure Socket.IO handles the app correctly
+# and falls back to polling since WebSockets are not supported.
+socketio = SocketIO(app, cors_allowed_origins="*", async_mode='threading')
 
 # In-memory user storage (for demo)
 users = {}  # username -> sid
